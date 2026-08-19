@@ -193,19 +193,11 @@ ${telegramChannels.map((c, i) => `-- @${c} --\n${telegramResults[i]}`).join("\n\
 ${RSS_FEEDS.map((f, i) => `-- ${f.name} --\n${rssResults[i]}`).join("\n\n")}
     `.trim();
 
-    // TRYB TESTOWY: jeśli ustawisz zmienną środowiskową SKIP_AI=true (albo dodasz
-    // ?test=1 do URL), pomijamy krok Claude API i wysyłamy surowe zebrane dane.
-    // Dzięki temu możesz sprawdzić czy źródła (CoinGecko/Reddit/Telegram/RSS) i mail
-    // działają, zanim doładujesz konto Anthropic.
-    const skipAi = process.env.SKIP_AI === "true" || req.query.test === "1";
-
-    const digest = skipAi
-      ? `[TRYB TESTOWY - bez analizy AI, surowe dane]\n\n${rawData}`
-      : await analyzeWithClaude(rawData);
+    const digest = await analyzeWithClaude(rawData);
 
     const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;line-height:1.6;">
-      <h2>Crypto Digest — ${new Date().toLocaleDateString("pl-PL")}${skipAi ? " (TRYB TESTOWY)" : ""}</h2>
-      <pre style="white-space:pre-wrap;font-family:Arial,sans-serif;">${digest}</pre>
+      <h2>Crypto Digest — ${new Date().toLocaleDateString("pl-PL")}</h2>
+      ${digest.replace(/\n/g, "<br>")}
       <hr style="margin-top:30px;">
       <p style="color:#888;font-size:12px;">Automatyczny digest. Źródła: CoinGecko, Reddit, Telegram, RSS.</p>
     </div>`;
