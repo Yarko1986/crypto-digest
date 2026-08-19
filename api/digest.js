@@ -111,7 +111,15 @@ async function analyzeWithClaude(rawData) {
 ## ⚠️ Uwaga / szum
 (rzeczy które wyglądają na pompowanie/hype bez pokrycia - krótkie ostrzeżenie)
 
-Bądź konkretny, unikaj ogólników typu "rynek jest zmienny". Maks. 350 słów całości.`;
+## 🧭 Na co warto zwrócić uwagę
+2-4 zdania z Twoją obserwacją co z powyższych danych wynika - które tokeny/kategorie
+zyskują realny impet (nie tylko hype), a które wyglądają na przegrzane lub ryzykowne.
+Formułuj to jako obserwacje i pytania do przemyślenia, NIE jako rekomendacje kupna/
+sprzedaży (np. "warto sprawdzić czy X ma fundamenty pod ten wzrost" zamiast "kupuj X").
+Zakończ jednym zdaniem zastrzeżenia: że to nie jest porada inwestycyjna, tylko
+automatyczne zestawienie publicznych danych.
+
+Bądź konkretny, unikaj ogólników typu "rynek jest zmienny". Maks. 400 słów całości.`;
 
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -193,11 +201,19 @@ ${telegramChannels.map((c, i) => `-- @${c} --\n${telegramResults[i]}`).join("\n\
 ${RSS_FEEDS.map((f, i) => `-- ${f.name} --\n${rssResults[i]}`).join("\n\n")}
     `.trim();
 
-    const digest = await analyzeWithClaude(rawData);
+    // TRYB TESTOWY: jeśli ustawisz zmienną środowiskową SKIP_AI=true (albo dodasz
+    // ?test=1 do URL), pomijamy krok Claude API i wysyłamy surowe zebrane dane.
+    // Dzięki temu możesz sprawdzić czy źródła (CoinGecko/Reddit/Telegram/RSS) i mail
+    // działają, zanim doładujesz konto Anthropic.
+    const skipAi = process.env.SKIP_AI === "true" || req.query.test === "1";
+
+    const digest = skipAi
+      ? `[TRYB TESTOWY - bez analizy AI, surowe dane]\n\n${rawData}`
+      : await analyzeWithClaude(rawData);
 
     const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;line-height:1.6;">
-      <h2>Crypto Digest — ${new Date().toLocaleDateString("pl-PL")}</h2>
-      ${digest.replace(/\n/g, "<br>")}
+      <h2>Crypto Digest — ${new Date().toLocaleDateString("pl-PL")}${skipAi ? " (TRYB TESTOWY)" : ""}</h2>
+      <pre style="white-space:pre-wrap;font-family:Arial,sans-serif;">${digest}</pre>
       <hr style="margin-top:30px;">
       <p style="color:#888;font-size:12px;">Automatyczny digest. Źródła: CoinGecko, Reddit, Telegram, RSS.</p>
     </div>`;
